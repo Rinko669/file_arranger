@@ -1,0 +1,1534 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Image Group Organizer</title>
+    <style>
+      :root {
+        --bg: #f3f5f2;
+        --panel: #fff;
+        --ink: #1d2a24;
+        --mute: #64736b;
+        --line: #d7ded9;
+        --accent: #1f7a5a;
+        --accent-ink: #fff;
+        --warn: #b3451f;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]) {
+          --bg: #121916;
+          --panel: #1a2420;
+          --ink: #e6efe9;
+          --mute: #8fa297;
+          --line: #2c3a33;
+          --accent: #4cc596;
+          --accent-ink: #0c1a14;
+          --warn: #f08a60;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+      }
+      body {
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 "Segoe UI",
+          system-ui,
+          sans-serif;
+        min-height: 100vh;
+      }
+      .wrap {
+        max-width: 1100px;
+        margin: 0 auto;
+        padding: 24px 16px 210px;
+      }
+      h1 {
+        font-size: 1.6rem;
+        margin: 0 0 4px;
+      }
+      .sub {
+        color: var(--mute);
+        margin: 0 0 20px;
+      }
+      .drop {
+        border: 2px dashed var(--line);
+        border-radius: 12px;
+        background: var(--panel);
+        padding: 24px;
+        text-align: center;
+        transition: border-color 0.15s;
+      }
+      .drop.over {
+        border-color: var(--accent);
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        justify-content: center;
+        margin-top: 12px;
+      }
+      button,
+      .btn {
+        font: inherit;
+        cursor: pointer;
+        border: 1px solid var(--line);
+        background: var(--panel);
+        color: var(--ink);
+        padding: 8px 14px;
+        border-radius: 8px;
+      }
+      button.primary,
+      .btn.primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: var(--accent);
+        font-weight: 600;
+      }
+      button.small {
+        padding: 3px 10px;
+        font-size: 0.85rem;
+      }
+      button.danger {
+        color: var(--warn);
+        border-color: var(--warn);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 3px solid var(--accent);
+        outline-offset: 2px;
+      }
+      input[type="text"],
+      select {
+        font: inherit;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--bg);
+        color: var(--ink);
+        width: 100%;
+      }
+      .opts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        justify-content: center;
+        margin-top: 14px;
+        color: var(--mute);
+      }
+      .opts label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .bar {
+        height: 8px;
+        background: var(--line);
+        border-radius: 99px;
+        overflow: hidden;
+        margin-top: 16px;
+        display: none;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--accent);
+        transition: width 0.1s;
+      }
+      #status {
+        margin-top: 10px;
+        color: var(--mute);
+        text-align: center;
+        min-height: 1.5em;
+      }
+      .tune {
+        display: none;
+        margin: 24px 0 0;
+        padding: 14px 16px;
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+      }
+      .tune label {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .tune input[type="range"] {
+        flex: 1;
+        min-width: 200px;
+      }
+      .tune small {
+        color: var(--mute);
+        display: block;
+        margin-top: 4px;
+      }
+      #applyRow {
+        margin-top: 10px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+        color: var(--warn);
+      }
+      #applyRow[hidden] {
+        display: none;
+      }
+      .summary {
+        display: none;
+        margin: 16px 0 12px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+      }
+      .summary strong {
+        font-size: 1.05rem;
+      }
+      .summary .bad {
+        color: var(--warn);
+      }
+      .group {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        margin-bottom: 16px;
+        overflow: hidden;
+        scroll-margin-top: 80px;
+      }
+      .group.dup {
+        border-color: var(--warn);
+      }
+      .group.flash {
+        outline: 4px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .ghead {
+        padding: 10px 14px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .ghead label {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        font-weight: 600;
+      }
+      .ghead input {
+        min-width: 220px;
+      }
+      .ghead .right {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      .ghead .count {
+        color: var(--mute);
+      }
+      .nameWarn,
+      .delBox {
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--warn);
+        color: var(--warn);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .nameWarn[hidden],
+      .delBox[hidden] {
+        display: none;
+      }
+      .nameWarn .txt,
+      .delBox .txt {
+        flex: 1;
+        min-width: 220px;
+      }
+      .delBox select {
+        width: auto;
+        max-width: 100%;
+      }
+      .items {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 12px;
+        padding: 14px;
+      }
+      .item {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+        font-size: 0.8rem;
+        display: flex;
+        flex-direction: column;
+      }
+      .thumb {
+        height: 130px;
+        background: var(--bg);
+        display: grid;
+        place-items: center;
+      }
+      .thumb img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+      }
+      .meta {
+        padding: 6px 8px;
+        word-break: break-all;
+        flex: 1;
+      }
+      .meta small {
+        color: var(--mute);
+        display: block;
+      }
+      .item select {
+        border-radius: 0;
+        border: 0;
+        border-top: 1px solid var(--line);
+        padding: 6px 8px;
+        font-size: 0.8rem;
+      }
+      .empty {
+        text-align: center;
+        color: var(--mute);
+        padding: 40px;
+      }
+
+      /* ---- waifu assistant ---- */
+      #waifu {
+        position: fixed;
+        right: 12px;
+        bottom: 8px;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 10px;
+        max-width: min(300px, calc(100vw - 24px));
+        pointer-events: none;
+      }
+      #waifu > * {
+        pointer-events: auto;
+      }
+      #bubble {
+        position: relative;
+        background: var(--panel);
+        color: var(--ink);
+        border: 2px solid var(--accent);
+        border-radius: 14px;
+        padding: 8px 12px;
+        font-size: 0.9rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+      }
+      #bubble::after {
+        content: "";
+        position: absolute;
+        right: 38px;
+        bottom: -9px;
+        width: 14px;
+        height: 14px;
+        background: var(--panel);
+        border-right: 2px solid var(--accent);
+        border-bottom: 2px solid var(--accent);
+        transform: rotate(45deg);
+      }
+      #bubble.pop {
+        animation: wpop 0.25s;
+      }
+      #girlBtn {
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        line-height: 0;
+        border-radius: 12px;
+      }
+      #girl {
+        width: 110px;
+        max-height: 150px;
+        height: auto;
+        object-fit: contain;
+      }
+      @keyframes wpop {
+        from {
+          transform: scale(0.9);
+          opacity: 0;
+        }
+        to {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+      @keyframes wbob {
+        50% {
+          transform: translateY(-6px);
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #girl.busy {
+          animation: wbob 1s ease-in-out infinite;
+        }
+      }
+      @media (max-width: 600px) {
+        #girl {
+          width: 80px;
+          max-height: 110px;
+        }
+        #bubble {
+          font-size: 0.82rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <h1>Image Group Organizer</h1>
+      <p class="sub">
+        Pick a folder. Duplicates are deleted automatically, pictures that look
+        the same are grouped into folders, you name the folders, then download a
+        ZIP. Your pictures never leave your computer, and your progress is saved
+        in this browser.
+      </p>
+
+      <div class="drop" id="drop">
+        <div>Drag a folder here, or choose one</div>
+        <div class="opts">
+          <label
+            ><input type="checkbox" id="exact" checked /> Auto-delete duplicates
+            (same picture, even resized / re-saved)</label
+          >
+          <label
+            ><input type="checkbox" id="single" checked /> Put lone pictures in
+            "Unsorted"</label
+          >
+        </div>
+        <div class="row">
+          <label class="btn primary" tabindex="0" id="pickLabel"
+            >Choose folder
+            <input
+              type="file"
+              id="folder"
+              webkitdirectory
+              directory
+              multiple
+              hidden
+            />
+          </label>
+          <label class="btn"
+            >Choose images
+            <input type="file" id="files" accept="image/*" multiple hidden />
+          </label>
+        </div>
+        <div class="bar" id="bar"><i id="fill"></i></div>
+        <div id="status"></div>
+      </div>
+
+      <div class="tune" id="tune">
+        <label
+          ><strong>Similarity</strong>
+          <span>Looser</span>
+          <input type="range" id="th" min="40" max="95" value="68" />
+          <span>Stricter</span>
+          <span id="thv">0.68</span>
+        </label>
+        <small
+          >Folders hold too many different pictures? Move toward Stricter. Same
+          pictures split across several folders? Move toward Looser. Best set
+          before you rename folders.</small
+        >
+        <div id="applyRow" hidden>
+          <span>You have already edited folders, so nothing changed yet.</span>
+          <button id="applyTh" class="small danger">
+            Regroup with this similarity (resets folder names)
+          </button>
+        </div>
+      </div>
+
+      <div class="summary" id="summary">
+        <strong id="sumText"></strong>
+        <div class="row" style="margin: 0">
+          <button id="startOver">Start over</button>
+          <button id="newFolder">+ New folder</button>
+          <button id="zip" class="primary">Download organized ZIP</button>
+        </div>
+      </div>
+      <div id="results"></div>
+    </div>
+
+    <div id="waifu">
+      <div id="bubble" aria-hidden="true">
+        Hi hi! Pick a folder and I'll sort your pictures~
+      </div>
+      <button type="button" id="girlBtn" aria-label="Talk to the assistant">
+        <img id="girl" src="Chisa.png" alt="" />
+      </button>
+    </div>
+
+    <script type="module">
+      const TF = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2";
+      const IMG_EXT = /\.(jpe?g|png|gif|webp|bmp|avif|tiff?)$/i;
+      const NEAR_DUP = 0.93;
+      const W_AI = 0.8,
+        W_COLOR = 0.2;
+      const $ = (id) => document.getElementById(id);
+      let recs = [],
+        sim = null,
+        groups = [],
+        removedDupes = 0,
+        models = null,
+        debounce,
+        conflicts = 0;
+      let db = null,
+        nextId = 1,
+        edited = false,
+        saveT,
+        saveFailed = false;
+
+      const fmtSize = (b) =>
+        b > 1048576
+          ? (b / 1048576).toFixed(2) + " MB"
+          : Math.max(1, Math.round(b / 1024)) + " KB";
+      const safe = (s) =>
+        s.replace(/[\\/:*?"<>|]+/g, "_").replace(/^[.\s]+|[.\s]+$/g, "") ||
+        "Folder";
+      const keyOf = (g) => safe(g.name.trim()).toLowerCase();
+      const setStatus = (t) => {
+        $("status").textContent = t;
+        waifu.onStatus(t);
+      };
+      const progress = (p) => {
+        $("bar").style.display = "block";
+        $("fill").style.width = p * 100 + "%";
+      };
+      const dot = (a, b) => {
+        let s = 0;
+        for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+        return s;
+      };
+      const norm = (v) => {
+        let n = 0;
+        for (const x of v) n += x * x;
+        n = Math.sqrt(n) || 1;
+        return Float32Array.from(v, (x) => x / n);
+      };
+      const btn = (t, fn, cls = "small") => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = cls;
+        b.textContent = t;
+        b.onclick = fn;
+        return b;
+      };
+      const revokeAll = () => {
+        recs.forEach((r) => URL.revokeObjectURL(r.url));
+        (recs.badOnes || []).forEach((r) => URL.revokeObjectURL(r.url));
+      };
+
+      /* ---------- saved progress (IndexedDB) ---------- */
+      function openDB() {
+        return new Promise((res, rej) => {
+          const q = indexedDB.open("image-group-organizer", 1);
+          q.onupgradeneeded = () => {
+            q.result.createObjectStore("files", { keyPath: "id" });
+            q.result.createObjectStore("meta");
+          };
+          q.onsuccess = () => res(q.result);
+          q.onerror = () => rej(q.error);
+        });
+      }
+      const tx = (stores, mode, fn) =>
+        new Promise((res, rej) => {
+          const t = db.transaction(stores, mode),
+            r = fn(t);
+          t.oncomplete = () => res(r && r.result);
+          t.onerror = t.onabort = () => rej(t.error);
+        });
+      const clearAll = () =>
+        tx(["files", "meta"], "readwrite", (t) => {
+          t.objectStore("files").clear();
+          t.objectStore("meta").clear();
+        });
+      const saveFiles = (list) =>
+        tx("files", "readwrite", (t) => {
+          const s = t.objectStore("files");
+          list.forEach((r) =>
+            s.put({
+              id: r.id,
+              file: r.file,
+              path: r.path,
+              size: r.size,
+              emb: r.emb || null,
+              col: r.col || null,
+            }),
+          );
+        });
+      function save() {
+        clearTimeout(saveT);
+        saveT = setTimeout(saveNow, 300);
+      }
+      async function saveNow() {
+        if (!db || (!recs.length && !groups.length)) return;
+        const meta = {
+          groups: groups.map((g) => ({
+            name: g.name,
+            keepEmpty: !!g.keepEmpty,
+            ids: g.items.map((r) => r.id),
+          })),
+          removedDupes,
+          th: +$("th").value,
+          exact: $("exact").checked,
+          single: $("single").checked,
+          edited,
+          nextId,
+        };
+        try {
+          await tx("meta", "readwrite", (t) =>
+            t.objectStore("meta").put(meta, "state"),
+          );
+        } catch (e) {
+          console.warn("save failed", e);
+        }
+      }
+
+      async function restore() {
+        try {
+          db = await openDB();
+          navigator.storage?.persist?.();
+          const meta = await tx("meta", "readonly", (t) =>
+            t.objectStore("meta").get("state"),
+          );
+          if (!meta) return;
+          const files = (
+            await tx("files", "readonly", (t) =>
+              t.objectStore("files").getAll(),
+            )
+          ).sort((a, b) => a.id - b.id);
+          if (!files.length) return;
+          const byId = new Map();
+          files.forEach((f) => {
+            f.url = URL.createObjectURL(f.file);
+            byId.set(f.id, f);
+          });
+          recs = files.filter((f) => f.emb);
+          recs.badOnes = files.filter((f) => !f.emb);
+          nextId = meta.nextId || files.length + 1;
+          removedDupes = meta.removedDupes || 0;
+          edited = !!meta.edited;
+          $("th").value = meta.th;
+          $("thv").textContent = (meta.th / 100).toFixed(2);
+          $("exact").checked = meta.exact;
+          $("single").checked = meta.single;
+          setStatus("Restoring your saved progress…");
+          await computeSim();
+          groups = meta.groups.map((g) => ({
+            name: g.name,
+            keepEmpty: g.keepEmpty,
+            items: g.ids.map((id) => byId.get(id)).filter(Boolean),
+          }));
+          const placed = new Set(groups.flatMap((g) => g.items));
+          const lost = files.filter((f) => !placed.has(f));
+          if (lost.length) {
+            let u = groups.find((g) => keyOf(g) === "unsorted");
+            if (!u) groups.push((u = { name: "Unsorted", items: [] }));
+            u.items.push(...lost);
+          }
+          $("bar").style.display = "none";
+          $("tune").style.display = "block";
+          setStatus(
+            `Restored your saved progress (${files.length} pictures). Nothing was lost.`,
+          );
+          render();
+        } catch (e) {
+          console.warn("restore failed", e);
+        }
+      }
+
+      /* ---------- inputs ---------- */
+      $("pickLabel").onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          $("folder").click();
+        }
+      };
+      $("folder").onchange = (e) => run([...e.target.files]);
+      $("files").onchange = (e) => run([...e.target.files]);
+      $("th").oninput = () => {
+        $("thv").textContent = (+$("th").value / 100).toFixed(2);
+        clearTimeout(debounce);
+        debounce = setTimeout(() => {
+          if (!sim) return;
+          if (edited) {
+            $("applyRow").hidden = false;
+            return;
+          }
+          regroup();
+          render();
+        }, 150);
+      };
+      $("applyTh").onclick = () => {
+        regroup();
+        edited = false;
+        $("applyRow").hidden = true;
+        render();
+      };
+
+      const drop = $("drop");
+      ["dragenter", "dragover"].forEach((t) =>
+        drop.addEventListener(t, (e) => {
+          e.preventDefault();
+          drop.classList.add("over");
+        }),
+      );
+      ["dragleave", "drop"].forEach((t) =>
+        drop.addEventListener(t, (e) => {
+          e.preventDefault();
+          drop.classList.remove("over");
+        }),
+      );
+      drop.addEventListener("drop", async (e) => {
+        const items = [...e.dataTransfer.items]
+          .map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry())
+          .filter(Boolean);
+        const out = [];
+        async function walk(entry, path) {
+          if (entry.isFile) {
+            const f = await new Promise((res) => entry.file(res));
+            Object.defineProperty(f, "webkitRelativePath", {
+              value: path + f.name,
+            });
+            out.push(f);
+          } else {
+            const reader = entry.createReader();
+            let batch;
+            do {
+              batch = await new Promise((res) => reader.readEntries(res));
+              for (const en of batch) await walk(en, path + entry.name + "/");
+            } while (batch.length);
+          }
+        }
+        setStatus("Reading folder…");
+        for (const en of items) await walk(en, "");
+        run(out);
+      });
+
+      /* ---------- AI model: DINOv2 (looks-alike), CLIP as fallback ---------- */
+      async function loadModels() {
+        if (models) return models;
+        setStatus(
+          "Downloading the AI model (first time only, then it is cached)…",
+        );
+        const T = await import(TF);
+        T.env.allowLocalModels = false;
+        try {
+          const id = "Xenova/dinov2-small";
+          const [processor, model] = await Promise.all([
+            T.AutoProcessor.from_pretrained(id),
+            T.AutoModel.from_pretrained(id),
+          ]);
+          return (models = { T, processor, model, kind: "dino" });
+        } catch (e) {
+          console.warn("DINOv2 failed, using CLIP", e);
+          const id = "Xenova/clip-vit-base-patch32";
+          const [processor, model] = await Promise.all([
+            T.AutoProcessor.from_pretrained(id),
+            T.CLIPVisionModelWithProjection.from_pretrained(id),
+          ]);
+          return (models = { T, processor, model, kind: "clip" });
+        }
+      }
+      async function embedImage(m, file) {
+        const img = await m.T.RawImage.fromBlob(file);
+        const out = await m.model(await m.processor(img));
+        if (m.kind === "clip") return norm(out.image_embeds.data);
+        const h = out.last_hidden_state,
+          d = h.data,
+          tokens = h.dims[1],
+          dim = h.dims[2];
+        const cls = d.slice(0, dim),
+          mean = new Float32Array(dim);
+        for (let t = 1; t < tokens; t++)
+          for (let k = 0; k < dim; k++) mean[k] += d[t * dim + k];
+        for (let k = 0; k < dim; k++) mean[k] /= tokens - 1;
+        const a = norm(cls),
+          b = norm(mean),
+          v = new Float32Array(dim * 2);
+        v.set(a);
+        v.set(b, dim);
+        return norm(v);
+      }
+      async function colorFeature(file) {
+        const bmp = await createImageBitmap(file);
+        const S = 32,
+          c = new OffscreenCanvas(S, S),
+          x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(bmp, 0, 0, S, S);
+        bmp.close();
+        const d = x.getImageData(0, 0, S, S).data;
+        const hist = new Float32Array(64),
+          grid = new Float32Array(48);
+        for (let y = 0; y < S; y++)
+          for (let i = 0; i < S; i++) {
+            const p = (y * S + i) * 4,
+              r = d[p],
+              g = d[p + 1],
+              b = d[p + 2];
+            hist[((r >> 6) << 4) | ((g >> 6) << 2) | (b >> 6)] += 1 / (S * S);
+            const cell = ((y >> 3) * 4 + (i >> 3)) * 3;
+            grid[cell] += r / 64 / 255;
+            grid[cell + 1] += g / 64 / 255;
+            grid[cell + 2] += b / 64 / 255;
+          }
+        return { hist, grid };
+      }
+      function colorSim(a, b) {
+        let inter = 0;
+        for (let i = 0; i < 64; i++) inter += Math.min(a.hist[i], b.hist[i]);
+        let diff = 0;
+        for (let i = 0; i < 48; i++) diff += Math.abs(a.grid[i] - b.grid[i]);
+        return 0.5 * inter + 0.5 * Math.max(0, 1 - diff / 48);
+      }
+      async function sha256(file) {
+        const h = await crypto.subtle.digest(
+          "SHA-256",
+          await file.arrayBuffer(),
+        );
+        return [...new Uint8Array(h)]
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      async function computeSim() {
+        const n = recs.length;
+        sim = new Float32Array(n * n);
+        for (let a = 0; a < n; a++) {
+          sim[a * n + a] = 1;
+          for (let b = a + 1; b < n; b++) {
+            const s =
+              W_AI * dot(recs[a].emb, recs[b].emb) +
+              W_COLOR * colorSim(recs[a].col, recs[b].col);
+            sim[a * n + b] = sim[b * n + a] = s;
+          }
+          if (a % 25 === 0) {
+            progress(a / n);
+            await new Promise((r) => setTimeout(r));
+          }
+        }
+      }
+      function shrink(keepIdx) {
+        const n = recs.length,
+          nn = keepIdx.length,
+          ns = new Float32Array(nn * nn),
+          bad = recs.badOnes;
+        keepIdx.forEach((a, x) =>
+          keepIdx.forEach((b, y) => (ns[x * nn + y] = sim[a * n + b])),
+        );
+        recs = keepIdx.map((i) => recs[i]);
+        recs.badOnes = bad;
+        sim = ns;
+      }
+
+      /* ---------- main scan ---------- */
+      async function run(all) {
+        if (
+          (recs.length || groups.length) &&
+          !confirm(
+            "This replaces your saved progress with a new scan. Continue?",
+          )
+        )
+          return;
+        revokeAll();
+        groups = [];
+        sim = null;
+        edited = false;
+        nextId = 1;
+        saveFailed = false;
+        $("applyRow").hidden = true;
+        $("results").innerHTML = "";
+        $("summary").style.display = "none";
+        $("tune").style.display = "none";
+        if (db) {
+          try {
+            await clearAll();
+          } catch (e) {
+            console.warn(e);
+          }
+        }
+
+        recs = all
+          .filter((f) => f.type.startsWith("image/") || IMG_EXT.test(f.name))
+          .map((f) => ({
+            id: nextId++,
+            file: f,
+            path: f.webkitRelativePath || f.name,
+            size: f.size,
+            url: URL.createObjectURL(f),
+          }));
+        if (!recs.length) {
+          setStatus("No images found in that selection.");
+          return;
+        }
+
+        try {
+          removedDupes = 0;
+          if ($("exact").checked) {
+            const bySize = new Map();
+            recs.forEach((r) =>
+              (bySize.get(r.size) || bySize.set(r.size, []).get(r.size)).push(
+                r,
+              ),
+            );
+            const gone = new Set(),
+              sets = [...bySize.values()].filter((a) => a.length > 1);
+            const total = sets.flat().length;
+            let done = 0;
+            for (const set of sets) {
+              const seen = new Set();
+              for (const r of set) {
+                const k = await sha256(r.file);
+                if (seen.has(k)) gone.add(r);
+                else seen.add(k);
+                progress(++done / total);
+              }
+            }
+            gone.forEach((r) => URL.revokeObjectURL(r.url));
+            removedDupes += gone.size;
+            recs = recs.filter((r) => !gone.has(r));
+          }
+
+          const m = await loadModels();
+          let i = 0;
+          for (const r of recs) {
+            try {
+              r.emb = await embedImage(m, r.file);
+              r.col = await colorFeature(r.file);
+            } catch {
+              r.emb = null;
+            }
+            progress(++i / recs.length);
+            if (i % 3 === 0)
+              setStatus(`Looking at picture ${i} of ${recs.length}…`);
+          }
+          const bad = recs.filter((r) => !r.emb);
+          recs = recs.filter((r) => r.emb);
+
+          setStatus("Comparing pictures…");
+          await computeSim();
+
+          if ($("exact").checked) {
+            const n = recs.length;
+            const order = recs
+              .map((_, k) => k)
+              .sort((a, b) => recs[b].size - recs[a].size);
+            const keepIdx = [];
+            for (const k of order) {
+              if (keepIdx.some((j) => sim[k * n + j] >= NEAR_DUP)) {
+                removedDupes++;
+                URL.revokeObjectURL(recs[k].url);
+              } else keepIdx.push(k);
+            }
+            if (keepIdx.length !== n) shrink(keepIdx);
+          }
+          recs.badOnes = bad;
+
+          if (db) {
+            setStatus("Saving your progress…");
+            try {
+              await saveFiles([...recs, ...bad]);
+            } catch (e) {
+              console.warn("save files failed", e);
+              saveFailed = true;
+            }
+          }
+        } catch (err) {
+          console.error(err);
+          setStatus(
+            "Something went wrong: " +
+              err.message +
+              " — the AI model needs internet the first time, and the page works best opened from localhost (Laragon).",
+          );
+          return;
+        }
+        $("bar").style.display = "none";
+        setStatus(
+          saveFailed
+            ? "Done, but this browser has no room to save your progress, so a refresh will lose it."
+            : "Done. Adjust the similarity slider if needed, then rename the folders. Progress is saved automatically.",
+        );
+        $("tune").style.display = "block";
+        regroup();
+        render();
+      }
+
+      /* ---------- grouping: average-linkage, order-independent ---------- */
+      function regroup() {
+        const n = recs.length,
+          th = +$("th").value / 100;
+        const cl = recs.map((_, i) => [i]),
+          owner = recs.map((_, i) => i);
+        const pairs = [];
+        for (let a = 0; a < n; a++)
+          for (let b = a + 1; b < n; b++)
+            if (sim[a * n + b] >= th) pairs.push([sim[a * n + b], a, b]);
+        pairs.sort((p, q) => q[0] - p[0]);
+        for (const [, a, b] of pairs) {
+          const ca = owner[a],
+            cb = owner[b];
+          if (ca === cb) continue;
+          let sum = 0;
+          for (const x of cl[ca]) for (const y of cl[cb]) sum += sim[x * n + y];
+          if (sum / (cl[ca].length * cl[cb].length) >= th) {
+            for (const y of cl[cb]) owner[y] = ca;
+            cl[ca] = cl[ca].concat(cl[cb]);
+            cl[cb] = [];
+          }
+        }
+        const clusters = cl
+          .filter((c) => c.length)
+          .sort((a, b) => b.length - a.length);
+        const unsorted = {
+          name: "Unsorted",
+          items: (recs.badOnes || []).slice(),
+        };
+        groups = [];
+        let k = 1;
+        for (const c of clusters) {
+          const items = c.map((i) => recs[i]);
+          if (items.length === 1 && $("single").checked)
+            unsorted.items.push(items[0]);
+          else groups.push({ name: "Group " + k++, items });
+        }
+        if (unsorted.items.length) groups.push(unsorted);
+      }
+
+      /* ---------- folder-name checking ---------- */
+      function updateSummary() {
+        const total = groups.reduce((s, g) => s + g.items.length, 0);
+        $("sumText").textContent =
+          `${groups.length} folders · ${total} pictures` +
+          (removedDupes ? ` · ${removedDupes} duplicates deleted` : "");
+        if (conflicts) {
+          const s = document.createElement("span");
+          s.className = "bad";
+          s.textContent = ` · ⚠ ${conflicts} folder name${conflicts > 1 ? "s" : ""} need fixing`;
+          $("sumText").appendChild(s);
+        }
+        $("zip").disabled = !total || conflicts > 0;
+        $("zip").title = conflicts
+          ? "Fix the folder names marked with ⚠ first"
+          : "";
+      }
+      function refreshOptions() {
+        groups.forEach((g, gi) => {
+          if (!g.el) return;
+          g.el.querySelectorAll(".item select").forEach((sel) => {
+            [...sel.options].forEach((op, oi) => {
+              op.textContent =
+                (oi === gi ? "In: " : "Move to: ") +
+                (groups[oi].name.trim() || "(no name)");
+            });
+          });
+        });
+      }
+      function checkNames() {
+        const map = new Map();
+        groups.forEach((g, gi) => {
+          const k = keyOf(g);
+          (map.get(k) || map.set(k, []).get(k)).push(gi);
+        });
+        conflicts = 0;
+        groups.forEach((g, gi) => {
+          const w = g.warnEl,
+            empty = !g.name.trim();
+          const other = (map.get(keyOf(g)) || []).find((i) => i !== gi);
+          const bad = empty || other !== undefined;
+          g.el.classList.toggle("dup", bad);
+          w.hidden = !bad;
+          w.textContent = "";
+          if (!bad) return;
+          conflicts++;
+          const txt = document.createElement("span");
+          txt.className = "txt";
+          if (empty) {
+            txt.textContent = "⚠ Give this folder a name.";
+            w.appendChild(txt);
+            return;
+          }
+          const o = groups[other];
+          txt.textContent = `⚠ A folder named “${o.name.trim()}” already exists — it is folder #${other + 1} in the list (${o.items.length} picture${o.items.length === 1 ? "" : "s"}).`;
+          const go = btn("Go to it", () => {
+            o.el.scrollIntoView({ behavior: "smooth", block: "center" });
+            o.el.classList.add("flash");
+            setTimeout(() => o.el.classList.remove("flash"), 1600);
+          });
+          const merge = btn("Merge into it", () => {
+            o.items.push(...g.items);
+            groups.splice(gi, 1);
+            edited = true;
+            render();
+          });
+          w.append(txt, go, merge);
+        });
+        updateSummary();
+        save();
+      }
+
+      /* ---------- deleting a folder ---------- */
+      function openDel(g) {
+        const box = g.delEl,
+          n = g.items.length;
+        box.textContent = "";
+        box.hidden = false;
+        const others = groups.filter((o) => o !== g);
+        const isUns = keyOf(g) === "unsorted";
+        const txt = document.createElement("span");
+        txt.className = "txt";
+        txt.textContent = `Delete “${g.name.trim() || "this folder"}”? It holds ${n} picture${n === 1 ? "" : "s"}.`;
+        box.append(txt);
+        if (others.length || !isUns) {
+          const sel = document.createElement("select");
+          sel.setAttribute("aria-label", "Move pictures to");
+          const uns = others.find((o) => keyOf(o) === "unsorted");
+          others.forEach((o) =>
+            sel.add(
+              new Option(
+                "Move pictures to: " + (o.name.trim() || "(no name)"),
+                String(groups.indexOf(o)),
+              ),
+            ),
+          );
+          if (!uns && !isUns)
+            sel.add(
+              new Option("Move pictures to: Unsorted (new folder)", "new"),
+            );
+          sel.value = uns
+            ? String(groups.indexOf(uns))
+            : !isUns
+              ? "new"
+              : String(groups.indexOf(others[0]));
+          box.append(
+            sel,
+            btn("Delete folder, keep pictures", () => {
+              let target;
+              if (sel.value === "new") {
+                target = { name: "Unsorted", items: [] };
+                groups.push(target);
+              } else target = groups[+sel.value];
+              target.items.push(...g.items);
+              groups.splice(groups.indexOf(g), 1);
+              edited = true;
+              render();
+            }),
+          );
+        }
+        box.append(
+          btn(
+            `Delete folder and ${n === 1 ? "picture" : "pictures"}`,
+            () => dropPictures(g),
+            "small danger",
+          ),
+          btn("Cancel", () => {
+            box.hidden = true;
+          }),
+        );
+      }
+      async function dropPictures(g) {
+        const set = new Set(g.items),
+          keepIdx = [];
+        recs.forEach((r, i) => {
+          if (!set.has(r)) keepIdx.push(i);
+        });
+        if (keepIdx.length !== recs.length) shrink(keepIdx);
+        recs.badOnes = (recs.badOnes || []).filter((r) => !set.has(r));
+        g.items.forEach((r) => URL.revokeObjectURL(r.url));
+        if (db) {
+          try {
+            await tx("files", "readwrite", (t) => {
+              g.items.forEach((r) => t.objectStore("files").delete(r.id));
+            });
+          } catch (e) {
+            console.warn(e);
+          }
+        }
+        groups.splice(groups.indexOf(g), 1);
+        edited = true;
+        render();
+      }
+
+      /* ---------- UI ---------- */
+      function render(focusFirst) {
+        groups = groups.filter((g) => g.items.length || g.keepEmpty);
+        const box = $("results");
+        box.innerHTML = "";
+        $("summary").style.display = "flex";
+        if (!groups.length) {
+          box.innerHTML =
+            '<div class="empty">No folders. Use “+ New folder”, or “Start over” to scan again.</div>';
+          conflicts = 0;
+          updateSummary();
+          save();
+          return;
+        }
+
+        groups.forEach((g, gi) => {
+          const sec = document.createElement("section");
+          sec.className = "group";
+          sec.innerHTML = `<div class="ghead"><label>Folder name <input type="text"></label><div class="right"><span class="count"></span></div></div><div class="nameWarn" hidden></div><div class="delBox" hidden></div><div class="items"></div>`;
+          g.el = sec;
+          g.warnEl = sec.querySelector(".nameWarn");
+          g.delEl = sec.querySelector(".delBox");
+          const input = sec.querySelector("input");
+          input.value = g.name;
+          input.setAttribute("aria-label", `Name of folder ${gi + 1}`);
+          input.oninput = () => {
+            g.name = input.value;
+            edited = true;
+            checkNames();
+            refreshOptions();
+          };
+          sec.querySelector(".count").textContent =
+            `#${gi + 1} · ${g.items.length} pictures`;
+          sec.querySelector(".right").appendChild(
+            btn(
+              "Delete folder",
+              () => {
+                if (!g.items.length) {
+                  groups.splice(groups.indexOf(g), 1);
+                  edited = true;
+                  render();
+                } else openDel(g);
+              },
+              "small danger",
+            ),
+          );
+          const wrap = sec.querySelector(".items");
+          g.items.forEach((r) => {
+            const el = document.createElement("div");
+            el.className = "item";
+            el.innerHTML = `<div class="thumb"><img loading="lazy" alt=""></div><div class="meta"><b></b><small></small></div><select aria-label="Move to folder"></select>`;
+            el.querySelector("img").src = r.url;
+            el.querySelector("b").textContent = r.file.name;
+            el.querySelector("small").textContent = fmtSize(r.size);
+            const sel = el.querySelector("select");
+            groups.forEach((o, oi) => {
+              const op = document.createElement("option");
+              op.value = oi;
+              op.textContent =
+                (oi === gi ? "In: " : "Move to: ") +
+                (o.name.trim() || "(no name)");
+              if (oi === gi) op.selected = true;
+              sel.appendChild(op);
+            });
+            sel.onchange = () => {
+              g.items.splice(g.items.indexOf(r), 1);
+              groups[+sel.value].items.push(r);
+              edited = true;
+              render();
+            };
+            wrap.appendChild(el);
+          });
+          box.appendChild(sec);
+        });
+        checkNames();
+        if (focusFirst) {
+          const i = groups[0].el.querySelector("input");
+          i.focus();
+          i.select();
+        }
+      }
+      $("newFolder").onclick = () => {
+        groups.unshift({ name: "New folder", items: [], keepEmpty: true });
+        edited = true;
+        render(true);
+        window.scrollTo({
+          top: $("summary").offsetTop - 20,
+          behavior: "smooth",
+        });
+      };
+      $("startOver").onclick = async () => {
+        if (
+          !confirm(
+            "Clear all saved progress and start over? The original pictures on your computer are not affected.",
+          )
+        )
+          return;
+        revokeAll();
+        recs = [];
+        groups = [];
+        sim = null;
+        edited = false;
+        nextId = 1;
+        removedDupes = 0;
+        if (db) {
+          try {
+            await clearAll();
+          } catch (e) {
+            console.warn(e);
+          }
+        }
+        $("results").innerHTML = "";
+        $("summary").style.display = "none";
+        $("tune").style.display = "none";
+        $("applyRow").hidden = true;
+        setStatus("Cleared. Choose a folder to start.");
+      };
+
+      /* ---------- Minimal ZIP writer ---------- */
+      const CRC = (() => {
+        const t = new Uint32Array(256);
+        for (let n = 0; n < 256; n++) {
+          let c = n;
+          for (let k = 0; k < 8; k++)
+            c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+          t[n] = c >>> 0;
+        }
+        return t;
+      })();
+      const crc32 = (u8) => {
+        let c = 0xffffffff;
+        for (let i = 0; i < u8.length; i++)
+          c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      };
+      function dosDate(ms) {
+        const d = new Date(ms || Date.now()),
+          y = Math.max(1980, d.getFullYear());
+        return {
+          time:
+            (d.getHours() << 11) |
+            (d.getMinutes() << 5) |
+            (d.getSeconds() >> 1),
+          date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
+        };
+      }
+      async function buildZip(entries) {
+        const enc = new TextEncoder(),
+          parts = [],
+          central = [];
+        let offset = 0,
+          i = 0;
+        for (const e of entries) {
+          const data = new Uint8Array(await e.file.arrayBuffer());
+          const name = enc.encode(e.zipPath);
+          const crc = crc32(data),
+            { time, date } = dosDate(e.file.lastModified);
+          const lh = new DataView(new ArrayBuffer(30));
+          lh.setUint32(0, 0x04034b50, true);
+          lh.setUint16(4, 20, true);
+          lh.setUint16(6, 0x0800, true);
+          lh.setUint16(10, time, true);
+          lh.setUint16(12, date, true);
+          lh.setUint32(14, crc, true);
+          lh.setUint32(18, data.length, true);
+          lh.setUint32(22, data.length, true);
+          lh.setUint16(26, name.length, true);
+          parts.push(lh.buffer, name, data);
+          const ch = new DataView(new ArrayBuffer(46));
+          ch.setUint32(0, 0x02014b50, true);
+          ch.setUint16(4, 20, true);
+          ch.setUint16(6, 20, true);
+          ch.setUint16(8, 0x0800, true);
+          ch.setUint16(12, time, true);
+          ch.setUint16(14, date, true);
+          ch.setUint32(16, crc, true);
+          ch.setUint32(20, data.length, true);
+          ch.setUint32(24, data.length, true);
+          ch.setUint16(28, name.length, true);
+          ch.setUint32(42, offset, true);
+          central.push(ch.buffer, name);
+          offset += 30 + name.length + data.length;
+          progress(++i / entries.length);
+          if (i % 5 === 0)
+            setStatus(`Zipping ${i} of ${entries.length} pictures…`);
+          if (offset > 4_000_000_000)
+            throw new Error("Over 4 GB — too large for this simple ZIP.");
+        }
+        const cdSize = central.reduce((s, p) => s + p.byteLength, 0);
+        const end = new DataView(new ArrayBuffer(22));
+        end.setUint32(0, 0x06054b50, true);
+        end.setUint16(8, entries.length, true);
+        end.setUint16(10, entries.length, true);
+        end.setUint32(12, cdSize, true);
+        end.setUint32(16, offset, true);
+        return new Blob([...parts, ...central, end.buffer], {
+          type: "application/zip",
+        });
+      }
+
+      $("zip").onclick = async () => {
+        if (conflicts) return;
+        const entries = [],
+          usedPaths = new Set();
+        for (const g of groups) {
+          if (!g.items.length) continue;
+          const folder = safe(g.name.trim());
+          for (const r of g.items) {
+            const nm = r.file.name,
+              d = nm.lastIndexOf(".");
+            const stem = d > 0 ? nm.slice(0, d) : nm,
+              ext = d > 0 ? nm.slice(d) : "";
+            let p = `${folder}/${nm}`,
+              k = 2;
+            while (usedPaths.has(p.toLowerCase()))
+              p = `${folder}/${stem} (${k++})${ext}`;
+            usedPaths.add(p.toLowerCase());
+            entries.push({ file: r.file, zipPath: p });
+          }
+        }
+        if (!entries.length) return;
+        $("zip").disabled = true;
+        try {
+          const blob = await buildZip(entries);
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "organized-images.zip";
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+          setStatus(
+            `Done. ZIP has ${entries.length} pictures in ${new Set(entries.map((e) => e.zipPath.split("/")[0])).size} folders.`,
+          );
+        } catch (err) {
+          setStatus("Could not create ZIP: " + err.message);
+        }
+        $("bar").style.display = "none";
+        updateSummary();
+      };
+
+      /* ---------- AI waifu assistant ---------- */
+      const waifu = (() => {
+        const bubble = $("bubble");
+        let girl = $("girl"),
+          last = "",
+          lastSay = 0;
+        const pct = () => Math.round(parseFloat($("fill").style.width) || 0);
+        const L = {
+          wait: [
+            "Please be patient~ I'm looking at every picture!",
+            "Almost there… don't close the tab, okay?",
+            "Good things take time!",
+            "Hehe, so many pretty pictures~",
+            "I'm working hard! Fighting~",
+            "Don't refresh yet, I'm still thinking!",
+            "Sorting, sorting, sorting…",
+            "Stretch a little while you wait?",
+            "I promise I'll be quick! …maybe.",
+            "Your pictures stay on your computer. I won't peek anywhere else!",
+            "Drink some water while you wait~",
+            () => `About ${pct()}% done~ be patient, okay?`,
+          ],
+          model: [
+            "I'm downloading my brain! First time only, please be patient~",
+            "Loading the AI model… it's big, so this can take a while!",
+            "Next time I'll be instant, I promise!",
+          ],
+          zip: [
+            "Packing your ZIP… please wait!",
+            "Zipping everything up neatly~",
+          ],
+          done: [
+            "All done! Now name your folders~",
+            "Finished! Check the groups, then rename them!",
+            "Ta-da! Fix any wrong ones with the dropdown~",
+          ],
+          zipDone: ["Your ZIP is ready! Great job~", "Yay! All organized!"],
+          restored: ["Welcome back! I kept everything safe for you~"],
+          full: [
+            "Hmm, I couldn't save your progress here… please don't refresh!",
+          ],
+          error: ["Eek! Something went wrong… try again?"],
+          poke: [
+            "Hehe, that tickles!",
+            "Need help? Drag a folder onto the box~",
+            "Don't forget to rename your folders!",
+            "Hi hi! I'm here if you need me~",
+          ],
+        };
+        const SVG = `<svg id="girl" viewBox="0 0 120 150" role="img" aria-label="Assistant" xmlns="http://www.w3.org/2000/svg">
+<path d="M18 70c0-40 20-58 42-58s42 18 42 58v50c0 8-8 12-14 8l-6-30H38l-6 30c-6 4-14 0-14-8z" fill="#5b3a8c"/>
+<path d="M34 118h52l8 32H26z" fill="#e8668b"/>
+<rect x="52" y="100" width="16" height="22" rx="6" fill="#ffe3d3"/>
+<ellipse cx="60" cy="68" rx="32" ry="36" fill="#ffe3d3"/>
+<path d="M26 66c0-26 14-40 34-40s34 14 34 40c-8-6-18-18-22-26-8 10-26 22-46 26z" fill="#6d47a8"/>
+<ellipse cx="47" cy="74" rx="5" ry="7" fill="#2b2140"/><ellipse cx="73" cy="74" rx="5" ry="7" fill="#2b2140"/>
+<circle cx="49" cy="71" r="2" fill="#fff"/><circle cx="75" cy="71" r="2" fill="#fff"/>
+<ellipse cx="38" cy="86" rx="6" ry="3.5" fill="#ff9fb5" opacity=".7"/><ellipse cx="82" cy="86" rx="6" ry="3.5" fill="#ff9fb5" opacity=".7"/>
+<path d="M54 90q6 6 12 0" stroke="#b5475f" stroke-width="2" fill="none" stroke-linecap="round"/>
+<circle cx="90" cy="40" r="7" fill="#e8668b"/></svg>`;
+
+        const pick = (a) => {
+          let l;
+          do {
+            const x = a[Math.floor(Math.random() * a.length)];
+            l = typeof x === "function" ? x() : x;
+          } while (l === last && a.length > 1);
+          return (last = l);
+        };
+        const say = (t) => {
+          bubble.textContent = t;
+          bubble.classList.remove("pop");
+          void bubble.offsetWidth;
+          bubble.classList.add("pop");
+          lastSay = Date.now();
+        };
+        const busy = () => $("bar").style.display === "block";
+        const sync = () => girl.classList.toggle("busy", busy());
+        const chatter = (a) => {
+          if (Date.now() - lastSay > 6000) say(pick(a));
+        };
+
+        function useSvg() {
+          const t = document.createElement("div");
+          t.innerHTML = SVG;
+          girl.replaceWith(t.firstChild);
+          girl = $("girl");
+        }
+        girl.addEventListener("error", useSvg);
+        if (girl.complete && girl.naturalWidth === 0) useSvg(); // girl.png missing → drawn girl
+
+        $("girlBtn").onclick = () => say(pick(L.poke));
+        setInterval(() => {
+          sync();
+          if (busy()) chatter(L.wait);
+        }, 7000);
+
+        function onStatus(t) {
+          sync();
+          if (/went wrong|Could not/.test(t)) return say(pick(L.error));
+          if (/ZIP has/.test(t)) return say(pick(L.zipDone));
+          if (/^Restored/.test(t)) return say(pick(L.restored));
+          if (/no room to save/.test(t)) return say(pick(L.full));
+          if (/^Done/.test(t)) return say(pick(L.done));
+          if (/Downloading the AI model/.test(t)) return chatter(L.model);
+          if (/Zipping/.test(t)) return chatter(L.zip);
+          if (
+            /Looking at|Analysing|Comparing|Saving|Reading folder|Restoring|Removed/.test(
+              t,
+            )
+          )
+            chatter(L.wait);
+        }
+        return { onStatus };
+      })();
+
+      restore();
+    </script>
+  </body>
+</html>
